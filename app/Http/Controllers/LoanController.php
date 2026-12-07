@@ -122,7 +122,9 @@ class LoanController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Restituzione registrata.']);
 
-        return to_route('returns.index');
+        $selectedLoan = $request->query('prestito') === (string) $loan->getKey();
+
+        return to_route('returns.index', $selectedLoan ? ['prestito' => $loan->getKey()] : []);
     }
 
     /** @return array<string, mixed> */
@@ -130,9 +132,14 @@ class LoanController extends Controller
     {
         $query = $request->query('q');
         $search = is_string($query) ? Str::substr(trim($query), 0, 100) : '';
+        $loanId = filter_var($request->query('prestito'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]) ?: null;
         $loans = Loan::query()->with(['book:id,title', 'student:id,first_name,last_name,school_class']);
 
-        if ($openOnly) {
+        if ($loanId !== null) {
+            $loans->whereKey($loanId);
+        } elseif ($openOnly) {
             $loans->whereNull('returned_on')->orderBy('borrowed_on')->orderBy('id');
         } else {
             $loans->latest('borrowed_on')->latest('id');
@@ -150,7 +157,7 @@ class LoanController extends Controller
 
         return [
             'loans' => $loans->paginate(15)
-                ->appends($search === '' ? [] : ['q' => $search])
+                ->appends(['q' => $search === '' ? null : $search, 'prestito' => $loanId])
                 ->through(static fn (Loan $loan) => [
                     'id' => $loan->getKey(),
                     'book' => $loan->book->title,
@@ -159,7 +166,7 @@ class LoanController extends Controller
                     'borrowed_on' => $loan->borrowed_on->toDateString(),
                     'returned_on' => $loan->returned_on?->toDateString(),
                 ]),
-            'filters' => ['q' => $search],
+            'filters' => ['q' => $search, 'prestito' => $loanId],
         ];
     }
 }

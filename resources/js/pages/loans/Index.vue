@@ -81,7 +81,11 @@ function saveLoan() {
                 :query="filters.q"
                 placeholder="Cerca per libro o studente"
             />
-            <LoanDataTable :loans="loans" :search-active="Boolean(filters.q)" />
+            <LoanDataTable
+                :loans="loans"
+                :search-active="Boolean(filters.q)"
+                :selected-loan-id="filters.prestito"
+            />
         </div>
     </section>
 
