@@ -19,7 +19,7 @@ class BookSeeder extends Seeder
         }
 
         for ($index = 0; $index < 48; $index++) {
-            $random = random_int(3,36);
+            $random = random_int(10,36);
             $identity = [
                 // 'title' => rtrim($faker->unique()->sentence(4, false), '.'),
                 'title' => rtrim($faker->unique()->realText($random ), '.'),
