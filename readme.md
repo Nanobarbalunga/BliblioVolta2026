@@ -1,4 +1,4 @@
-# BliblioVolta
+# BiblioVolta
 
 ## Avvio locale
 
