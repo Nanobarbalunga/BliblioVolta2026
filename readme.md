@@ -8,9 +8,10 @@ Con le dipendenze installate e il file `.env` configurato per MySQL di Sail:
 sail up -d
 sail artisan migrate
 sail artisan db:seed --class=BookSeeder
+sail artisan db:seed --class=StudentSeeder
 ```
 
-La migrazione inizializza il bibliotecario. Il seeder aggiunge i libri di prova. Per avviare Vite, esegui `sail npm run dev` in un secondo terminale.
+La migrazione inizializza il bibliotecario. I seeder aggiungono libri e studenti di prova. Per avviare Vite, esegui `sail npm run dev` in un secondo terminale.
 
 ## Accesso
 
