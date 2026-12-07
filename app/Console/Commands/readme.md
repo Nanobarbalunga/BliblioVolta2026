@@ -8,9 +8,9 @@ Imposta queste variabili nel file `.env` prima di eseguire le migrazioni. Ciascu
 
 | Variabile | Valore predefinito |
 | --- | --- |
-| `APP_USER` | `root` |
-| `APP_EMAIL` | `root@example.it` |
-| `APP_PASSWORD` | `password` |
+| `BIBLIO_USER` | `root` |
+| `BIBLIO_EMAIL` | `root@example.it` |
+| `BIBLIO_PASSWORD` | `password` |
 
 I valori predefiniti sono per lo sviluppo locale. Prima di pubblicare l'app, imposta credenziali dedicate e una password robusta. Laravel salva la password come hash. Se la configurazione è in cache, esegui `sail artisan config:clear` dopo aver cambiato il file `.env`.
 
@@ -30,9 +30,9 @@ sail artisan biblio-user:reset
 sail artisan biblio-user:reset --hard
 ```
 
-Entrambi i comandi cercano prima l'email configurata e poi `root@example.it`. Puoi usare anche l'alias `biblio-user:reset`.
+Entrambi i comandi cercano prima l'email configurata e poi `root@example.it`.
 
 - Il reset normale aggiorna nome, email e password dell'utente trovato, conservandone l'identificativo. Se entrambe le ricerche falliscono, termina con errore.
 - Con `--hard`, il comando elimina l'utente trovato e riesegue la procedura di inizializzazione nella stessa transazione. L'account ricreato riceve un nuovo identificativo. Se nessuna delle due email esiste, crea direttamente l'account configurato.
 
-Per esempio, se l'account iniziale è `root@example.it` e imposti `APP_EMAIL=bibliotecario@example.it`, il reset normale cerca il nuovo indirizzo e poi quello predefinito. Se trova solo quello predefinito, aggiorna quell'account con il nuovo indirizzo. L'identificazione usa solo questi due indirizzi e non tiene uno storico delle email personalizzate precedenti.
+Per esempio, se l'account iniziale è `root@example.it` e imposti `BIBLIO_EMAIL=bibliotecario@example.it`, il reset normale cerca il nuovo indirizzo e poi quello predefinito. Se trova solo quello predefinito, aggiorna quell'account con il nuovo indirizzo. L'identificazione usa solo questi due indirizzi e non tiene uno storico delle email personalizzate precedenti.
