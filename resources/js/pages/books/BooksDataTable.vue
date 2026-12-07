@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 
 defineProps({
     books: { type: Object, required: true },
+    searchActive: { type: Boolean, default: false },
 });
 
 defineEmits(['edit', 'remove']);
@@ -69,7 +70,11 @@ defineEmits(['edit', 'remove']);
         </table>
     </div>
     <p v-else class="p-6 text-sm text-muted-foreground">
-        Nessun libro da mostrare.
+        {{
+            searchActive
+                ? 'Nessun libro corrisponde alla ricerca.'
+                : 'Nessun libro da mostrare.'
+        }}
     </p>
 
     <nav

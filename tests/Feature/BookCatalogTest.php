@@ -3,6 +3,7 @@
 use App\Models\Book;
 use App\Models\Student;
 use App\Models\User;
+use Database\Seeders\BookSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function catalogBookData(): array
@@ -88,4 +89,51 @@ it('rejects invalid data and protects copies on open loans', function () {
     $this->delete(route('books.destroy', $book))->assertSessionHasErrors('book');
     expect($book->refresh()->total_copies)->toBe(2)
         ->and($book->trashed())->toBeFalse();
+});
+
+it('filters the catalog by title or author and preserves the filter on the next page', function () {
+    $this->withoutVite()->actingAs(User::factory()->create());
+
+    foreach (range(1, 16) as $number) {
+        Book::query()->create([
+            ...catalogBookData(),
+            'title' => 'Romanzo '.sprintf('%02d', $number),
+        ]);
+    }
+
+    Book::query()->create([
+        ...catalogBookData(),
+        'title' => 'Il 100% di una storia',
+        'author' => 'Autore di prova',
+    ]);
+
+    $this->get(route('books.index', ['q' => ' calvino ']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.q', 'calvino')
+            ->where('books.total', 16)
+            ->has('books.data', 15)
+            ->where('books.next_page_url', route('books.index', ['q' => 'calvino', 'page' => 2])));
+
+    $this->get(route('books.index', ['q' => 'calvino', 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('books.data', 1)
+            ->where('books.data.0.title', 'Romanzo 16'));
+
+    $this->get(route('books.index', ['q' => '100%']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('books.data', 1)
+            ->where('books.data.0.title', 'Il 100% di una storia'));
+});
+
+it('seeds a repeatable catalog while preserving existing and archived books', function () {
+    $existing = Book::query()->create(catalogBookData());
+    $this->seed(BookSeeder::class);
+    $generated = Book::query()->whereKeyNot($existing->getKey())->firstOrFail();
+    $generated->delete();
+
+    $this->seed(BookSeeder::class);
+
+    expect(Book::withTrashed()->count())->toBe(49);
+    $this->assertSoftDeleted($generated);
+    expect($existing->refresh()->total_copies)->toBe(2);
 });

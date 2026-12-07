@@ -1,6 +1,6 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,9 +22,32 @@ defineOptions({
     },
 });
 
-defineProps({
+const props = defineProps({
     books: { type: Object, required: true },
+    filters: { type: Object, required: true },
 });
+
+const search = ref(props.filters.q);
+
+watch(
+    () => props.filters.q,
+    (value) => {
+        search.value = value;
+    },
+);
+
+function searchBooks() {
+    const query = search.value.trim();
+
+    router.get(index.url(), query === '' ? {} : { q: query }, {
+        preserveScroll: true,
+    });
+}
+
+function clearSearch() {
+    search.value = '';
+    searchBooks();
+}
 
 const fields = [
     { name: 'title', label: 'Titolo', type: 'text', maxlength: 255 },
@@ -114,8 +137,37 @@ function deleteBook() {
         </header>
 
         <div class="rounded-xl border bg-card text-card-foreground">
+            <form
+                role="search"
+                aria-label="Ricerca nel catalogo"
+                class="flex flex-wrap items-center gap-2 border-b p-4"
+                @submit.prevent="searchBooks"
+            >
+                <Label for="book-search" class="sr-only"
+                    >Cerca per titolo o autore</Label
+                >
+                <Input
+                    id="book-search"
+                    v-model="search"
+                    type="search"
+                    name="q"
+                    maxlength="100"
+                    placeholder="Cerca per titolo o autore"
+                    class="w-full sm:max-w-xs"
+                />
+                <Button type="submit" variant="outline">Cerca</Button>
+                <Button
+                    v-if="filters.q"
+                    type="button"
+                    variant="ghost"
+                    @click="clearSearch"
+                >
+                    Azzera ricerca
+                </Button>
+            </form>
             <BooksDataTable
                 :books="books"
+                :search-active="Boolean(filters.q)"
                 @edit="openBookForm"
                 @remove="confirmDeletion"
             />
