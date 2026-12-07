@@ -12,6 +12,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Preserve the account: it may predate this migration or have been updated since.
+        // Preserva l'account: potrebbe essere stato creato prima di questa migrazione o aggiornato successivamente.
     }
 };

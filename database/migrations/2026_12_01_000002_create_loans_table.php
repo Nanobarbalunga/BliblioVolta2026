@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('book_id')->constrained()->restrictOnDelete();
             $table->foreignId('student_id')->constrained()->restrictOnDelete();
-            $table->date('borrowed_on');
-            $table->date('returned_on')->nullable();
+            $table->date('borrowed_on');//preso in prestito
+            $table->date('returned_on')->nullable();//restituito (se null il prestito é 'aperto')
             $table->timestamps();
 
             $table->index(['book_id', 'returned_on']);
