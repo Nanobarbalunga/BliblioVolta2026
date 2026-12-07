@@ -17,6 +17,7 @@ La migrazione inizializza il bibliotecario. Il seeder aggiunge i libri di prova.
 - [Home](http://localhost:8080/)
 - [Login](http://localhost:8080/login)
 - [Catalogo libri](http://localhost:8080/libri) dopo il login
+- [Studenti](http://localhost:8080/studenti) dopo il login
 
 ## Approfondimenti
 

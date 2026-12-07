@@ -1,5 +1,5 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import CatalogPagination from '@/components/CatalogPagination.vue';
 import { Button } from '@/components/ui/button';
 
 defineProps({
@@ -77,31 +77,5 @@ defineEmits(['edit', 'remove']);
         }}
     </p>
 
-    <nav
-        v-if="books.last_page > 1 || books.prev_page_url"
-        aria-label="Paginazione del catalogo"
-        class="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm"
-    >
-        <span class="text-muted-foreground"
-            >Pagina {{ books.current_page }} di {{ books.last_page }}</span
-        >
-        <div class="flex gap-2">
-            <Button
-                v-if="books.prev_page_url"
-                as-child
-                size="sm"
-                variant="outline"
-            >
-                <Link :href="books.prev_page_url">Precedente</Link>
-            </Button>
-            <Button
-                v-if="books.next_page_url"
-                as-child
-                size="sm"
-                variant="outline"
-            >
-                <Link :href="books.next_page_url">Successiva</Link>
-            </Button>
-        </div>
-    </nav>
+    <CatalogPagination :page="books" label="Paginazione del catalogo" />
 </template>
