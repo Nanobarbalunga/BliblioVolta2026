@@ -45,7 +45,11 @@ function saveReturn() {
         return;
     }
 
-    form.submit(update(selectedLoan.value.id), {
+    const action = update(selectedLoan.value.id, {
+        query: { prestito: props.filters.prestito },
+    });
+
+    form.submit(action, {
         preserveScroll: true,
         onSuccess: () => {
             open.value = false;
@@ -69,6 +73,7 @@ function saveReturn() {
             <LoanDataTable
                 :loans="loans"
                 :search-active="Boolean(filters.q)"
+                :selected-loan-id="filters.prestito"
                 show-return-action
                 @return-loan="openForm"
             />

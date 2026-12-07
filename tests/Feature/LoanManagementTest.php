@@ -120,3 +120,33 @@ it('allows a legacy loan to be returned after its book was archived', function (
     $this->get(route('loans.index'))->assertInertia(fn (Assert $page) => $page->has('books', 0));
     expect($loan->refresh()->returned_on)->not->toBeNull();
 });
+
+it('opens the same movement in either list and preserves the link after the return', function () {
+    $this->withoutVite()->actingAs(User::factory()->create());
+    $book = loanManagementBook(2);
+    $student = loanManagementStudent();
+    $data = ['student_id' => $student->getKey(), 'borrowed_on' => today()->toDateString()];
+    $loan = $book->loans()->create($data);
+    $otherLoan = $book->loans()->create($data);
+    $selection = ['prestito' => $loan->getKey()];
+
+    foreach (['loans.index', 'returns.index'] as $name) {
+        $this->get(route($name, $selection))->assertInertia(fn (Assert $page) => $page
+            ->where('filters.prestito', $loan->getKey())
+            ->has('loans.data', 1)
+            ->where('loans.data.0.id', $loan->getKey()));
+    }
+
+    $date = today()->toDateString();
+    $this->patch(route('returns.update', ['loan' => $loan, ...$selection]), ['returned_on' => $date])
+        ->assertRedirect(route('returns.index', $selection));
+
+    $this->get(route('returns.index', $selection))->assertInertia(fn (Assert $page) => $page
+        ->has('loans.data', 1)
+        ->where('loans.data.0.id', $loan->getKey())
+        ->where('loans.data.0.returned_on', $date));
+
+    $this->get(route('returns.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('loans.data', 1)
+        ->where('loans.data.0.id', $otherLoan->getKey()));
+});

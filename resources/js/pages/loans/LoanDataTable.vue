@@ -1,11 +1,15 @@
 <script setup>
+import { Link } from '@inertiajs/vue3';
 import CatalogPagination from '@/components/CatalogPagination.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { index as loansIndex } from '@/routes/loans';
+import { index as returnsIndex } from '@/routes/returns';
 
 defineProps({
     loans: { type: Object, required: true },
     searchActive: { type: Boolean, default: false },
+    selectedLoanId: { type: Number, default: null },
     showReturnAction: { type: Boolean, default: false },
 });
 
@@ -17,6 +21,18 @@ function formatDate(value) {
 </script>
 
 <template>
+    <div
+        v-if="selectedLoanId"
+        class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-sm"
+    >
+        <span>Prestito #{{ selectedLoanId }}</span>
+        <Button as-child size="sm" variant="ghost">
+            <Link :href="showReturnAction ? returnsIndex() : loansIndex()"
+                >Azzera selezione</Link
+            >
+        </Button>
+    </div>
+
     <div v-if="loans.data.length" class="overflow-x-auto">
         <table class="w-full text-sm">
             <caption class="sr-only">
@@ -30,15 +46,11 @@ function formatDate(value) {
                     <th scope="col" class="px-4 py-3 font-medium">
                         Data prestito
                     </th>
-                    <th
-                        v-if="showReturnAction"
-                        scope="col"
-                        class="px-4 py-3 text-right font-medium"
-                    >
-                        Azioni
-                    </th>
-                    <th v-else scope="col" class="px-4 py-3 font-medium">
+                    <th scope="col" class="px-4 py-3 font-medium">
                         Restituzione
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium">
+                        Azioni
                     </th>
                 </tr>
             </thead>
@@ -54,16 +66,7 @@ function formatDate(value) {
                             formatDate(loan.borrowed_on)
                         }}</time>
                     </td>
-                    <td v-if="showReturnAction" class="px-4 py-3 text-right">
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            @click="$emit('return-loan', loan)"
-                        >
-                            Registra restituzione
-                        </Button>
-                    </td>
-                    <td v-else class="px-4 py-3">
+                    <td class="px-4 py-3">
                         <time
                             v-if="loan.returned_on"
                             :datetime="loan.returned_on"
@@ -71,12 +74,44 @@ function formatDate(value) {
                         >
                         <Badge v-else variant="secondary">In prestito</Badge>
                     </td>
+                    <td class="px-4 py-3">
+                        <div class="flex flex-wrap justify-end gap-2">
+                            <Button
+                                v-if="showReturnAction && !loan.returned_on"
+                                size="sm"
+                                variant="outline"
+                                @click="$emit('return-loan', loan)"
+                            >
+                                Registra restituzione
+                            </Button>
+                            <Button as-child size="sm" variant="outline">
+                                <Link
+                                    v-if="showReturnAction"
+                                    :href="
+                                        loansIndex({
+                                            query: { prestito: loan.id },
+                                        })
+                                    "
+                                    >Vai al prestito</Link
+                                >
+                                <Link
+                                    v-else
+                                    :href="
+                                        returnsIndex({
+                                            query: { prestito: loan.id },
+                                        })
+                                    "
+                                    >Vai alla restituzione</Link
+                                >
+                            </Button>
+                        </div>
+                    </td>
                 </tr>
             </tbody>
         </table>
     </div>
     <p v-else class="p-6 text-sm text-muted-foreground">
-        <template v-if="searchActive"
+        <template v-if="searchActive || selectedLoanId"
             >Nessun prestito corrisponde alla ricerca.</template
         >
         <template v-else-if="showReturnAction"
