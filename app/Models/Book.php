@@ -25,4 +25,10 @@ class Book extends Model
     {
         return $this->hasMany(Loan::class);
     }
+
+    /** @return HasMany<Loan, $this> */
+    public function openLoans(): HasMany
+    {
+        return $this->loans()->whereNull('returned_on');
+    }
 }
