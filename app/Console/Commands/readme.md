@@ -26,8 +26,8 @@ La migrazione iniziale e il comando usano la stessa procedura. L'account viene c
 ## Reset
 
 ```bash
-sail artisan bliblio-user:reset
-sail artisan bliblio-user:reset --hard
+sail artisan biblio-user:reset
+sail artisan biblio-user:reset --hard
 ```
 
 Entrambi i comandi cercano prima l'email configurata e poi `root@example.it`. Puoi usare anche l'alias `biblio-user:reset`.

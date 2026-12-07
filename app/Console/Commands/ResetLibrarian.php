@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class ResetLibrarian extends Command
 {
-    protected $signature = 'bliblio-user:reset {--hard : Elimina e ricrea il bibliotecario}';
+    protected $signature = 'biblio-user:reset {--hard : Elimina e ricrea il bibliotecario}';
 
     protected $aliases = ['biblio-user:reset'];
 
