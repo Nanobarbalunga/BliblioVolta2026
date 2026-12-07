@@ -5,20 +5,32 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BookRequest;
 use App\Models\Book;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BookController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $query = $request->query('q');
+        $search = is_string($query) ? Str::substr(trim($query), 0, 100) : '';
+        $books = Book::query()->orderBy('title')->orderBy('id');
+
+        if ($search !== '') {
+            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+            $books->whereRaw("(title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!')", [$pattern, $pattern]);
+        }
+
         return Inertia::render('books/Index', [
-            'books' => Book::query()
-                ->orderBy('title')
-                ->orderBy('id')
-                ->paginate(15, ['id', 'title', 'author', 'genre', 'publication_year', 'total_copies']),
+            'books' => $books
+                ->paginate(15, ['id', 'title', 'author', 'genre', 'publication_year', 'total_copies'])
+                ->appends($search === '' ? [] : ['q' => $search]),
+            'filters' => ['q' => $search],
         ]);
     }
 
