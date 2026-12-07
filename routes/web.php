@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\StudentController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->parameters(['studenti' => 'student'])
         ->names('students')
         ->only(['index', 'store', 'update', 'destroy']);
+
+    Route::get('prestiti', [LoanController::class, 'index'])->name('loans.index');
+    Route::post('prestiti', [LoanController::class, 'store'])->name('loans.store');
+
+    Route::get('restituzioni', [LoanController::class, 'returns'])->name('returns.index');
+    Route::patch('restituzioni/{loan}', [LoanController::class, 'markReturned'])->name('returns.update');
 });
 
 require __DIR__.'/settings.php';

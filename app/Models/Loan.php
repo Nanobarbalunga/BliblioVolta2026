@@ -5,7 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon $borrowed_on
+ * @property Carbon|null $returned_on
+ */
 #[Fillable(['book_id', 'student_id', 'borrowed_on', 'returned_on'])]
 class Loan extends Model
 {

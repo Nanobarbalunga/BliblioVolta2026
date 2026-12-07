@@ -49,7 +49,7 @@ class BookController extends Controller
 
         DB::transaction(function () use ($book, $data): void {
             $book = Book::query()->whereKey($book->getKey())->lockForUpdate()->firstOrFail();
-            $openLoans = $book->loans()->whereNull('returned_on')->count();
+            $openLoans = $book->openLoans()->count();
 
             if ((int) $data['total_copies'] < $openLoans) {
                 throw ValidationException::withMessages([
@@ -70,7 +70,7 @@ class BookController extends Controller
         DB::transaction(function () use ($book): void {
             $book = Book::query()->whereKey($book->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($book->loans()->whereNull('returned_on')->exists()) {
+            if ($book->openLoans()->exists()) {
                 throw ValidationException::withMessages([
                     'book' => 'Registra la restituzione delle copie in prestito prima di eliminare il libro.',
                 ]);

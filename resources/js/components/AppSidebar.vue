@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid, Users } from '@lucide/vue';
+import {
+    BookDown,
+    BookOpen,
+    BookUp,
+    FolderGit2,
+    LayoutGrid,
+    Users,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -16,6 +23,8 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as booksIndex } from '@/routes/books';
+import { index as loansIndex } from '@/routes/loans';
+import { index as returnsIndex } from '@/routes/returns';
 import { index as studentsIndex } from '@/routes/students';
 import type { NavItem } from '@/types';
 
@@ -34,6 +43,16 @@ const mainNavItems: NavItem[] = [
         title: 'Studenti',
         href: studentsIndex(),
         icon: Users,
+    },
+    {
+        title: 'Prestiti',
+        href: loansIndex(),
+        icon: BookUp,
+    },
+    {
+        title: 'Restituzioni',
+        href: returnsIndex(),
+        icon: BookDown,
     },
 ];
 

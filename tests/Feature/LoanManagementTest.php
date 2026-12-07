@@ -1,0 +1,122 @@
+<?php
+
+use App\Models\Book;
+use App\Models\Loan;
+use App\Models\Student;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+function loanManagementBook(int $copies = 1): Book
+{
+    return Book::query()->create([
+        'title' => 'Il sentiero dei nidi di ragno',
+        'author' => 'Italo Calvino',
+        'genre' => 'Romanzo',
+        'publication_year' => 1947,
+        'total_copies' => $copies,
+    ]);
+}
+
+function loanManagementStudent(): Student
+{
+    return Student::query()->create([
+        'first_name' => 'Anna',
+        'last_name' => 'Rossi',
+        'school_class' => '1A',
+    ]);
+}
+
+it('requires login for lending and returns', function () {
+    $loan = loanManagementBook()->loans()->create([
+        'student_id' => loanManagementStudent()->getKey(),
+        'borrowed_on' => today()->toDateString(),
+    ]);
+
+    $this->get(route('loans.index'))->assertRedirect(route('login'));
+    $this->post(route('loans.store'))->assertRedirect(route('login'));
+    $this->get(route('returns.index'))->assertRedirect(route('login'));
+    $this->patch(route('returns.update', $loan))->assertRedirect(route('login'));
+});
+
+it('registers a loan only while a copy is available', function () {
+    $this->withoutVite()->actingAs(User::factory()->create());
+    $book = loanManagementBook();
+    $student = loanManagementStudent();
+
+    $this->get(route('loans.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('loans/Index')
+        ->where('books.0.available_copies', 1));
+
+    $this->post(route('loans.store'), ['book_id' => $book->getKey(), 'student_id' => 999])
+        ->assertSessionHasErrors('student_id');
+
+    $data = ['book_id' => $book->getKey(), 'student_id' => $student->getKey()];
+    $this->post(route('loans.store'), $data)->assertRedirect(route('loans.index'));
+    $this->assertDatabaseHas('loans', [
+        ...$data,
+        'returned_on' => null,
+    ]);
+    expect(Loan::query()->sole()->borrowed_on->toDateString())->toBe(today()->toDateString());
+
+    $this->post(route('loans.store'), $data)->assertSessionHasErrors('book_id');
+    $this->assertDatabaseCount('loans', 1);
+    expect($book->refresh()->total_copies)->toBe(1);
+
+    $this->get(route('loans.index', ['q' => 'Rossi']))->assertInertia(fn (Assert $page) => $page
+        ->has('books', 0)
+        ->where('loans.data.0.student', 'Anna Rossi'));
+});
+
+it('returns a copy once and puts it back into circulation without removing the loan', function () {
+    $this->withoutVite()->actingAs(User::factory()->create());
+    $book = loanManagementBook();
+    $student = loanManagementStudent();
+    $loan = $book->loans()->create([
+        'student_id' => $student->getKey(),
+        'borrowed_on' => today()->subDays(3)->toDateString(),
+    ]);
+
+    $this->get(route('returns.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('loans/Returns')
+        ->has('loans.data', 1)
+        ->where('loans.data.0.id', $loan->getKey()));
+
+    foreach ([today()->subDays(4), today()->addDay()] as $invalidDate) {
+        $this->patch(route('returns.update', $loan), ['returned_on' => $invalidDate->toDateString()])
+            ->assertSessionHasErrors('returned_on');
+    }
+
+    $returnedOn = today()->subDay()->toDateString();
+    $this->patch(route('returns.update', $loan), ['returned_on' => $returnedOn])
+        ->assertRedirect(route('returns.index'));
+    $this->patch(route('returns.update', $loan), ['returned_on' => today()->toDateString()])
+        ->assertSessionHasErrors('returned_on');
+    expect($loan->refresh()->returned_on->toDateString())->toBe($returnedOn);
+
+    $this->get(route('returns.index'))->assertInertia(fn (Assert $page) => $page->has('loans.data', 0));
+    $this->get(route('loans.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('loans.data.0.returned_on', $returnedOn)
+        ->where('books.0.available_copies', 1));
+
+    $this->post(route('loans.store'), ['book_id' => $book->getKey(), 'student_id' => $student->getKey()])
+        ->assertRedirect(route('loans.index'));
+    $this->assertDatabaseCount('loans', 2);
+    expect($book->refresh()->total_copies)->toBe(1);
+});
+
+it('allows a legacy loan to be returned after its book was archived', function () {
+    $this->withoutVite()->actingAs(User::factory()->create());
+    $book = loanManagementBook();
+    $loan = $book->loans()->create([
+        'student_id' => loanManagementStudent()->getKey(),
+        'borrowed_on' => today()->toDateString(),
+    ]);
+    $book->delete();
+
+    $this->get(route('returns.index', ['q' => 'sentiero']))
+        ->assertInertia(fn (Assert $page) => $page->where('loans.data.0.book', $book->title));
+    $this->patch(route('returns.update', $loan), ['returned_on' => today()->toDateString()])
+        ->assertRedirect(route('returns.index'));
+    $this->get(route('loans.index'))->assertInertia(fn (Assert $page) => $page->has('books', 0));
+    expect($loan->refresh()->returned_on)->not->toBeNull();
+});
