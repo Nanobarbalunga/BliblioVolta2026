@@ -11,6 +11,7 @@ defineProps({
     searchActive: { type: Boolean, default: false },
     selectedLoanId: { type: Number, default: null },
     showReturnAction: { type: Boolean, default: false },
+    showOverdueDays: { type: Boolean, default: false },
 });
 
 defineEmits(['return-loan']);
@@ -49,6 +50,13 @@ function formatDate(value) {
                     <th scope="col" class="px-4 py-3 font-medium">
                         Restituzione
                     </th>
+                    <th
+                        v-if="showOverdueDays"
+                        scope="col"
+                        class="px-4 py-3 text-right font-medium"
+                    >
+                        Giorni di ritardo
+                    </th>
                     <th scope="col" class="px-4 py-3 text-right font-medium">
                         Azioni
                     </th>
@@ -73,6 +81,12 @@ function formatDate(value) {
                             >{{ formatDate(loan.returned_on) }}</time
                         >
                         <Badge v-else variant="secondary">In prestito</Badge>
+                    </td>
+                    <td
+                        v-if="showOverdueDays"
+                        class="px-4 py-3 text-right tabular-nums"
+                    >
+                        {{ loan.days_overdue }}
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap justify-end gap-2">
@@ -116,6 +130,9 @@ function formatDate(value) {
         >
         <template v-else-if="showReturnAction"
             >Nessun prestito da restituire.</template
+        >
+        <template v-else-if="showOverdueDays"
+            >Nessun prestito in ritardo.</template
         >
         <template v-else>Nessun prestito registrato.</template>
     </p>
