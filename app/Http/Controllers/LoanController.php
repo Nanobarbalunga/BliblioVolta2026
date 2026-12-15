@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Loan;
 use App\Models\Student;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Inertia\Response;
 
 class LoanController extends Controller
 {
+    private const LOAN_PERIOD_DAYS = 30;
+
     public function index(Request $request): Response
     {
         $books = Book::query()
@@ -89,6 +92,18 @@ class LoanController extends Controller
         ]);
     }
 
+    public function overdue(Request $request): Response
+    {
+        return Inertia::render('loans/Overdue', [
+            ...$this->loanList(
+                $request,
+                openOnly: true,
+                overdueBefore: today()->subDays(self::LOAN_PERIOD_DAYS),
+            ),
+            'loanPeriodDays' => self::LOAN_PERIOD_DAYS,
+        ]);
+    }
+
     public function markReturned(Request $request, Loan $loan): RedirectResponse
     {
         $request->validate([
@@ -128,13 +143,13 @@ class LoanController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function loanList(Request $request, bool $openOnly = false): array
+    private function loanList(Request $request, bool $openOnly = false, ?CarbonInterface $overdueBefore = null): array
     {
         $query = $request->query('q');
         $search = is_string($query) ? Str::substr(trim($query), 0, 100) : '';
-        $loanId = filter_var($request->query('prestito'), FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]) ?: null;
+        $loanId = $overdueBefore === null
+            ? filter_var($request->query('prestito'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null
+            : null;
         $loans = Loan::query()->with(['book:id,title', 'student:id,first_name,last_name,school_class']);
 
         if ($loanId !== null) {
@@ -143,6 +158,10 @@ class LoanController extends Controller
             $loans->whereNull('returned_on')->orderBy('borrowed_on')->orderBy('id');
         } else {
             $loans->latest('borrowed_on')->latest('id');
+        }
+
+        if ($overdueBefore !== null) {
+            $loans->where('borrowed_on', '<', $overdueBefore->toDateString());
         }
 
         if ($search !== '') {
@@ -165,6 +184,9 @@ class LoanController extends Controller
                     'school_class' => $loan->student->school_class,
                     'borrowed_on' => $loan->borrowed_on->toDateString(),
                     'returned_on' => $loan->returned_on?->toDateString(),
+                    'days_overdue' => $overdueBefore !== null
+                        ? (int) $loan->borrowed_on->diffInDays($overdueBefore)
+                        : null,
                 ]),
             'filters' => ['q' => $search, 'prestito' => $loanId],
         ];

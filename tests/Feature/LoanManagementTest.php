@@ -150,3 +150,47 @@ it('opens the same movement in either list and preserves the link after the retu
         ->has('loans.data', 1)
         ->where('loans.data.0.id', $otherLoan->getKey()));
 });
+
+it('lists only open loans older than 30 days, from the oldest', function () {
+    $this->travelTo(today());
+    $this->get(route('loans.overdue'))->assertRedirect(route('login'));
+    $this->withoutVite()->actingAs(User::factory()->create());
+
+    $book = loanManagementBook(5);
+    $student = loanManagementStudent();
+    $oldest = $book->loans()->create([
+        'student_id' => $student->getKey(),
+        'borrowed_on' => today()->subDays(40)->toDateString(),
+    ]);
+    $newlyOverdue = $book->loans()->create([
+        'student_id' => $student->getKey(),
+        'borrowed_on' => today()->subDays(31)->toDateString(),
+    ]);
+    $book->loans()->create([
+        'student_id' => $student->getKey(),
+        'borrowed_on' => today()->subDays(30)->toDateString(),
+    ]);
+    $book->loans()->create([
+        'student_id' => $student->getKey(),
+        'borrowed_on' => today()->subDays(45)->toDateString(),
+        'returned_on' => today()->toDateString(),
+    ]);
+
+    $this->get(route('loans.overdue', ['q' => 'Rossi']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('loans/Overdue')
+            ->where('loanPeriodDays', 30)
+            ->where('filters.q', 'Rossi')
+            ->has('loans.data', 2)
+            ->where('loans.data.0.id', $oldest->getKey())
+            ->where('loans.data.0.days_overdue', 10)
+            ->where('loans.data.1.id', $newlyOverdue->getKey())
+            ->where('loans.data.1.days_overdue', 1));
+
+    $this->patch(route('returns.update', ['loan' => $oldest, 'prestito' => $oldest->getKey()]), [
+        'returned_on' => today()->toDateString(),
+    ])->assertRedirect(route('returns.index', ['prestito' => $oldest->getKey()]));
+    $this->get(route('loans.overdue'))->assertInertia(fn (Assert $page) => $page
+        ->has('loans.data', 1)
+        ->where('loans.data.0.id', $newlyOverdue->getKey()));
+});

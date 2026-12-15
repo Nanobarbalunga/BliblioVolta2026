@@ -4,6 +4,7 @@ import {
     BookDown,
     BookOpen,
     BookUp,
+    ClockAlert,
     FolderGit2,
     LayoutGrid,
     Users,
@@ -23,7 +24,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as booksIndex } from '@/routes/books';
-import { index as loansIndex } from '@/routes/loans';
+import { index as loansIndex, overdue } from '@/routes/loans';
 import { index as returnsIndex } from '@/routes/returns';
 import { index as studentsIndex } from '@/routes/students';
 import type { NavItem } from '@/types';
@@ -53,6 +54,11 @@ const mainNavItems: NavItem[] = [
         title: 'Restituzioni',
         href: returnsIndex(),
         icon: BookDown,
+    },
+    {
+        title: 'Ritardi',
+        href: overdue(),
+        icon: ClockAlert,
     },
 ];
 

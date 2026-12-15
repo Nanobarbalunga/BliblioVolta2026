@@ -25,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('restituzioni', [LoanController::class, 'returns'])->name('returns.index');
     Route::patch('restituzioni/{loan}', [LoanController::class, 'markReturned'])->name('returns.update');
+    Route::get('ritardi', [LoanController::class, 'overdue'])->name('loans.overdue');
 });
 
 require __DIR__.'/settings.php';
