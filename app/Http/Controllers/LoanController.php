@@ -14,11 +14,11 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LoanController extends Controller
 {
-    private const LOAN_PERIOD_DAYS = 30;
-
     public function index(Request $request): Response
     {
         $books = Book::query()
@@ -84,6 +84,45 @@ class LoanController extends Controller
         return to_route('loans.index');
     }
 
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $this->loanFilters($request);
+        $loans = $this->loanQuery($filters['q'], $filters['prestito']);
+
+        return response()->streamDownload(static function () use ($loans): void {
+            $output = fopen('php://output', 'wb');
+
+            if ($output === false) {
+                throw new RuntimeException('Impossibile aprire lo stream CSV.');
+            }
+
+            try {
+                fwrite($output, "\xEF\xBB\xBF");
+                fputcsv($output, ['ID prestito', 'Libro', 'Studente', 'Classe', 'Data prestito', 'Data restituzione', 'Stato'], ';', '"', '');
+
+                foreach ($loans->lazy(500) as $loan) {
+                    fputcsv($output, [
+                        $loan->getKey(),
+                        self::csvText($loan->book->title),
+                        self::csvText($loan->student->first_name.' '.$loan->student->last_name),
+                        self::csvText($loan->student->school_class),
+                        $loan->borrowed_on->toDateString(),
+                        $loan->returned_on?->toDateString() ?? '',
+                        $loan->returned_on === null ? 'In prestito' : 'Restituito',
+                    ], ';', '"', '');
+                }
+            } finally {
+                fclose($output);
+            }
+        }, 'prestiti-'.today()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private static function csvText(string $value): string
+    {
+        // Keep spreadsheet formula prefixes in text cells literal.
+        return preg_match('/^[\x00-\x20]*[=+@-]|^[\t\r\n]/', $value) === 1 ? "'".$value : $value;
+    }
+
     public function returns(Request $request): Response
     {
         return Inertia::render('loans/Returns', [
@@ -98,9 +137,9 @@ class LoanController extends Controller
             ...$this->loanList(
                 $request,
                 openOnly: true,
-                overdueBefore: today()->subDays(self::LOAN_PERIOD_DAYS),
+                overdueBefore: today()->subDays(Loan::LOAN_PERIOD_DAYS),
             ),
-            'loanPeriodDays' => self::LOAN_PERIOD_DAYS,
+            'loanPeriodDays' => Loan::LOAN_PERIOD_DAYS,
         ]);
     }
 
@@ -145,11 +184,42 @@ class LoanController extends Controller
     /** @return array<string, mixed> */
     private function loanList(Request $request, bool $openOnly = false, ?CarbonInterface $overdueBefore = null): array
     {
+        $filters = $this->loanFilters($request, allowSelection: $overdueBefore === null);
+
+        return [
+            'loans' => $this->loanQuery($filters['q'], $filters['prestito'], $openOnly, $overdueBefore)
+                ->paginate(15)
+                ->appends(['q' => $filters['q'] === '' ? null : $filters['q'], 'prestito' => $filters['prestito']])
+                ->through(static fn (Loan $loan) => [
+                    'id' => $loan->getKey(),
+                    'book' => $loan->book->title,
+                    'student' => $loan->student->first_name.' '.$loan->student->last_name,
+                    'school_class' => $loan->student->school_class,
+                    'borrowed_on' => $loan->borrowed_on->toDateString(),
+                    'returned_on' => $loan->returned_on?->toDateString(),
+                    'days_overdue' => $overdueBefore !== null
+                        ? (int) $loan->borrowed_on->diffInDays($overdueBefore)
+                        : null,
+                ]),
+            'filters' => $filters,
+        ];
+    }
+
+    /** @return array{q: string, prestito: int|null} */
+    private function loanFilters(Request $request, bool $allowSelection = true): array
+    {
         $query = $request->query('q');
         $search = is_string($query) ? Str::substr(trim($query), 0, 100) : '';
-        $loanId = $overdueBefore === null
+        $loanId = $allowSelection
             ? filter_var($request->query('prestito'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null
             : null;
+
+        return ['q' => $search, 'prestito' => $loanId];
+    }
+
+    /** @return Builder<Loan> */
+    private function loanQuery(string $search, ?int $loanId, bool $openOnly = false, ?CarbonInterface $overdueBefore = null): Builder
+    {
         $loans = Loan::query()->with(['book:id,title', 'student:id,first_name,last_name,school_class']);
 
         if ($loanId !== null) {
@@ -174,21 +244,6 @@ class LoanController extends Controller
             });
         }
 
-        return [
-            'loans' => $loans->paginate(15)
-                ->appends(['q' => $search === '' ? null : $search, 'prestito' => $loanId])
-                ->through(static fn (Loan $loan) => [
-                    'id' => $loan->getKey(),
-                    'book' => $loan->book->title,
-                    'student' => $loan->student->first_name.' '.$loan->student->last_name,
-                    'school_class' => $loan->student->school_class,
-                    'borrowed_on' => $loan->borrowed_on->toDateString(),
-                    'returned_on' => $loan->returned_on?->toDateString(),
-                    'days_overdue' => $overdueBefore !== null
-                        ? (int) $loan->borrowed_on->diffInDays($overdueBefore)
-                        : null,
-                ]),
-            'filters' => ['q' => $search, 'prestito' => $loanId],
-        ];
+        return $loans;
     }
 }

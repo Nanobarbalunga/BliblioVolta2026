@@ -1,5 +1,6 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import { Download } from '@lucide/vue';
 import { ref } from 'vue';
 import CatalogSearch from '@/components/CatalogSearch.vue';
 import InputError from '@/components/InputError.vue';
@@ -20,7 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { index, store } from '@/routes/loans';
+import { exportCsv, index, store } from '@/routes/loans';
 import LoanDataTable from './LoanDataTable.vue';
 
 defineOptions({
@@ -61,11 +62,28 @@ function saveLoan() {
     <section class="flex min-w-0 flex-col gap-5 p-4 md:p-6">
         <header class="flex flex-wrap items-center justify-between gap-4">
             <h1 class="text-2xl font-semibold">Prestiti</h1>
-            <Button
-                :disabled="!books.length || !students.length"
-                @click="openForm"
-                >Nuovo prestito</Button
-            >
+            <div class="flex flex-wrap gap-2">
+                <Button as-child variant="outline">
+                    <a
+                        :href="
+                            exportCsv.url({
+                                query: {
+                                    q: filters.q || null,
+                                    prestito: filters.prestito,
+                                },
+                            })
+                        "
+                    >
+                        <Download aria-hidden="true" />
+                        Esporta CSV
+                    </a>
+                </Button>
+                <Button
+                    :disabled="!books.length || !students.length"
+                    @click="openForm"
+                    >Nuovo prestito</Button
+                >
+            </div>
         </header>
 
         <p v-if="!books.length" class="text-sm text-muted-foreground">

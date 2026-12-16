@@ -21,6 +21,9 @@ La migrazione inizializza il bibliotecario. I seeder aggiungono libri e studenti
 - [Studenti](http://localhost:8080/studenti) dopo il login
 - [Prestiti](http://localhost:8080/prestiti) dopo il login
 - [Restituzioni](http://localhost:8080/restituzioni) dopo il login
+- [Statistiche](http://localhost:8080/statistiche) dopo il login
+
+Dalla pagina Prestiti, **Esporta CSV** scarica tutti i risultati dei filtri attivi.
 
 ## Approfondimenti
 

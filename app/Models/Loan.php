@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
 #[Fillable(['book_id', 'student_id', 'borrowed_on', 'returned_on'])]
 class Loan extends Model
 {
+    public const LOAN_PERIOD_DAYS = 30;
+
     protected function casts(): array
     {
         return [
